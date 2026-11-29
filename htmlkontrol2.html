@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartLED Studio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #141414;
+      color: #f3f4f6;
+      font-family: "Segoe UI", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #1f1f1f;
+      border-bottom: 1px solid #2e2e2e;
+      padding: 8px 14px;
+      flex-wrap: wrap;
+    }
+    .top-btn {
+      background: #2b2b2b;
+      color: #e5e7eb;
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .top-btn:hover { background: #363636; }
+    .top-btn.on { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .top-btn.power-on { background: #15803d; border-color: #22c55e; color: #fff; }
+    .top-bri {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #d1d5db;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 290px 1fr 290px;
+      gap: 1px;
+      background: #2a2a2a;
+      flex: 1;
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .col {
+      background: #181818;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .col-title {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin: 0;
+    }
+    .wheel-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 0;
+    }
+    .wheel-box {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle closest-side, #ffffff 0%, rgba(255,255,255,0) 72%),
+        conic-gradient(
+          from 0deg,
+          #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000
+        );
+      box-shadow: 0 0 0 3px #2b2b2b, 0 8px 24px rgba(0,0,0,0.55);
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .wheel-cursor {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 2px #000000;
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+      pointer-events: none;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      justify-items: center;
+    }
+    .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #2d2d2d;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .dot:hover { transform: scale(1.08); border-color: #ffffff; }
+    .slots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .slot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #444;
+      background: #252525;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slot.active { border-color: #ffffff; box-shadow: 0 0 0 2px #2563eb; }
+    .search-box {
+      width: 100%;
+      background: #232323;
+      border: 1px solid #353535;
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #f3f4f6;
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box:focus { border-color: #3b82f6; }
+    .effect-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 330px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .effect-item {
+      background: #232323;
+      border: 1px solid #303030;
+      border-radius: 999px;
+      padding: 9px 14px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e7eb;
+      cursor: pointer;
+    }
+    .effect-item:hover { background: #2c2c2c; }
+    .effect-item.active {
+      background: #3b3b3b;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .preset-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preset-card {
+      background: #222222;
+      border: 1px solid #333333;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .preset-apply {
+      background: transparent;
+      border: none;
+      color: #f3f4f6;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      flex: 1;
+    }
+    .preset-del {
+      background: #371b1b;
+      color: #fca5a5;
+      border: 1px solid #5c2626;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .empty-note {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+    .statusbar {
+      background: #1b1b1b;
+      border-top: 1px solid #2b2b2b;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: #9ca3af;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <button id="btnPower" class="top-btn" onclick="togglePower()">⏻ LED Güç (V1)</button>
+    <button id="btnRelay" class="top-btn" onclick="toggleRelay()">⚡ Röle (V0)</button>
+    <button class="top-btn" onclick="setMode(1, true)">🌈 Gökkuşağı</button>
+    <button class="top-btn" onclick="setMode(0, true)">🎨 Sabit Renk</button>
+    <button class="top-btn" onclick="setMode(2, true)">💨 Nefes</button>
+    <div class="top-bri">
+      <span>Parlaklık (V2):</span>
+      <input id="topBri" type="range" min="0" max="255" value="80" oninput="setBrightness(this.value)" />
+      <span id="briLabel">80</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="col">
+      <h3 class="col-title">Renk Çemberi (V3)</h3>
+      <div class="wheel-wrap">
+        <div id="wheel" class="wheel-box">
+          <div id="wheelCursor" class="wheel-cursor"></div>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <span>Parlaklık</span>
+        <input id="sideBri" type="range" min="0" max="255" value="80" oninput="setBrightness(this.value)" />
+      </div>
+
+      <div class="swatches">
+        <button class="dot" style="background:#ff0000" onclick="selectColor('#ff0000')"></button>
+        <button class="dot" style="background:#ff7a00" onclick="selectColor('#ff7a00')"></button>
+        <button class="dot" style="background:#ffd400" onclick="selectColor('#ffd400')"></button>
+        <button class="dot" style="background:#00ff55" onclick="selectColor('#00ff55')"></button>
+        <button class="dot" style="background:#00d5ff" onclick="selectColor('#00d5ff')"></button>
+        <button class="dot" style="background:#1d4ed8" onclick="selectColor('#1d4ed8')"></button>
+        <button class="dot" style="background:#9333ea" onclick="selectColor('#9333ea')"></button>
+        <button class="dot" style="background:#ff00aa" onclick="selectColor('#ff00aa')"></button>
+        <button class="dot" style="background:#ff9ebb" onclick="selectColor('#ff9ebb')"></button>
+        <button class="dot" style="background:#fde68a" onclick="selectColor('#fde68a')"></button>
+        <button class="dot" style="background:#ffffff" onclick="selectColor('#ffffff')"></button>
+        <button class="dot" style="background:#111111" onclick="selectColor('#000000')"></button>
+      </div>
+
+      <div class="slots">
+        <button id="slot1" class="slot active" style="background:#00b4ff;color:#000" onclick="useSlot(1)">1</button>
+        <button id="slot2" class="slot" onclick="useSlot(2)">2</button>
+        <button id="slot3" class="slot" onclick="useSlot(3)">3</button>
+        <button class="slot" onclick="saveCurrentToActiveSlot()">+</button>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3 class="col-title">Effect mode (V4)</h3>
+      <input id="effectSearch" class="search-box" type="text" placeholder="Efekt ara..." oninput="filterEffects()" />
+
+      <div id="effectList" class="effect-list">
+        <div class="effect-item" data-mode="0" data-name="Solid Sabit Renk" onclick="setMode(0, true)">Solid (Sabit Renk)</div>
+        <div class="effect-item active" data-mode="1" data-name="Rainbow Gokkusagi Colorful" onclick="setMode(1, true)">Rainbow / Colorful (Gökkuşağı)</div>
+        <div class="effect-item" data-mode="2" data-name="Breath Nefes Fade" onclick="setMode(2, true)">Breath (Nefes Efekti)</div>
+        <div class="effect-item" data-mode="0" data-name="Warm White Sicak Beyaz" onclick="applyPresetStyle('#ffbe6b', 0)">Warm White (Sıcak Beyaz)</div>
+        <div class="effect-item" data-mode="0" data-name="Red Kirmizi" onclick="applyPresetStyle('#ff0000', 0)">Red (Kırmızı)</div>
+        <div class="effect-item" data-mode="0" data-name="Cyan Turkuaz Mavi" onclick="applyPresetStyle('#00e5ff', 0)">Cyan (Turkuaz)</div>
+        <div class="effect-item" data-mode="2" data-name="Slow Pulse Yavas Nefes" onclick="applyPresetStyle('#8b5cf6', 2)">Slow Pulse (Mor Nefes)</div>
+      </div>
+
+      <div class="slider-row">
+        <span>Efekt Modu</span>
+        <input id="modeRange" type="range" min="0" max="2" value="1" oninput="setMode(parseInt(this.value, 10), true)" />
+      </div>
+    </div>
+
+    <div class="col">
+      <h3 class="col-title">Presets</h3>
+      <div class="preset-actions">
+        <button class="top-btn" onclick="addPreset()">+ Preset</button>
+        <button class="top-btn" onclick="clearPresets()">Temizle</button>
+      </div>
+      <div id="presetList" class="preset-list"></div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span id="statusText">Hazır • Template: TMPL6WFb0yYgE</span>
+    <span id="activeInfo">Renk: #00b4ff | Mod: 1 | Parlaklık: 80</span>
+  </div>
+
+  <script>
+    const TOKEN = "V7U1vJYKJHgoTPrFwXt1pFmAjP_Y7Cgn";
+    const API_URL = "https://blynk.cloud/external/api/update";
+
+    let powerOn = false;
+    let relayOn = false;
+    let brightness = 80;
+    let mode = 1;
+    let colorHex = "#00b4ff";
+    let activeSlot = 1;
+    let slotColors = { 1: "#00b4ff", 2: "#ff3b30", 3: "#34c759" };
+    let presets = JSON.parse(localStorage.getItem("smartled_presets_v1") || "[]");
+
+    async function sendPin(pin, val) {
+      const url = `${API_URL}?token=${encodeURIComponent(TOKEN)}&${encodeURIComponent(pin)}=${encodeURIComponent(val)}`;
+      try {
+        await fetch(url, { mode: "no-cors" });
+        document.getElementById("statusText").textContent = `Gönderildi: ${pin} = ${val}`;
+      } catch (err) {
+        document.getElementById("statusText").textContent = `Hata: ${pin} gönderilemedi`;
+      }
+      updateInfo();
+    }
+
+    function updateInfo() {
+      document.getElementById("activeInfo").textContent =
+        `Renk: ${colorHex} | Mod: ${mode} | Parlaklık: ${brightness}`;
+    }
+
+    function togglePower() {
+      powerOn = !powerOn;
+      const btn = document.getElementById("btnPower");
+      btn.classList.toggle("power-on", powerOn);
+      btn.textContent = powerOn ? "⏻ LED Açık (V1=1)" : "⏻ LED Güç (V1)";
+      sendPin("V1", powerOn ? 1 : 0);
+    }
+
+    function ensurePowerOn() {
+      if (!powerOn) {
+        powerOn = true;
+        const btn = document.getElementById("btnPower");
+        btn.classList.add("power-on");
+        btn.textContent = "⏻ LED Açık (V1=1)";
+        sendPin("V1", 1);
+      }
+    }
+
+    function toggleRelay() {
+      relayOn = !relayOn;
+      const btn = document.getElementById("btnRelay");
+      btn.classList.toggle("on", relayOn);
+      btn.textContent = relayOn ? "⚡ Röle Açık (V0=1)" : "⚡ Röle (V0)";
+      sendPin("V0", relayOn ? 1 : 0);
+    }
+
+    function setBrightness(val) {
+      brightness = Math.max(0, Math.min(255, parseInt(val, 10) || 0));
+      document.getElementById("topBri").value = brightness;
+      document.getElementById("sideBri").value = brightness;
+      document.getElementById("briLabel").textContent = brightness;
+      sendPin("V2", brightness);
+    }
+
+    function hsvToHex(h, s, v) {
+      let f = (n, k = (n + h / 60) % 6) =>
+        v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
+      const r = Math.round(f(5) * 255);
+      const g = Math.round(f(3) * 255);
+      const b = Math.round(f(1) * 255);
+      return "#" + [r, g, b].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+
+    function selectColor(hex) {
+      colorHex = hex;
+      slotColors[activeSlot] = hex;
+      renderSlots();
+      ensurePowerOn();
+      if (mode !== 0) {
+        mode = 0;
+        document.getElementById("modeRange").value = 0;
+        highlightEffect(0);
+        sendPin("V4", 0);
+      }
+      sendPin("V3", colorHex);
+    }
+
+    function applyPresetStyle(hex, targetMode) {
+      colorHex = hex;
+      mode = targetMode;
+      document.getElementById("modeRange").value = mode;
+      highlightEffect(mode);
+      ensurePowerOn();
+      sendPin("V4", mode);
+      if (targetMode === 0 || targetMode === 2) {
+        sendPin("V3", colorHex);
+      }
+    }
+
+    function setMode(newMode, switchToLed) {
+      mode = Math.max(0, Math.min(2, parseInt(newMode, 10) || 0));
+      document.getElementById("modeRange").value = mode;
+      highlightEffect(mode);
+      if (switchToLed) ensurePowerOn();
+      sendPin("V4", mode);
+    }
+
+    function highlightEffect(m) {
+      document.querySelectorAll(".effect-item").forEach(el => {
+        const itemMode = parseInt(el.getAttribute("data-mode"), 10);
+        el.classList.toggle("active", itemMode === m);
+      });
+    }
+
+    function filterEffects() {
+      const q = document.getElementById("effectSearch").value.toLowerCase().trim();
+      document.querySelectorAll(".effect-item").forEach(el => {
+        const name = (el.getAttribute("data-name") || el.textContent).toLowerCase();
+        el.style.display = name.includes(q) ? "" : "none";
+      });
+    }
+
+    function useSlot(idx) {
+      activeSlot = idx;
+      renderSlots();
+      selectColor(slotColors[idx]);
+    }
+
+    function saveCurrentToActiveSlot() {
+      slotColors[activeSlot] = colorHex;
+      renderSlots();
+      document.getElementById("statusText").textContent = `Slot ${activeSlot} güncellendi: ${colorHex}`;
+    }
+
+    function renderSlots() {
+      [1, 2, 3].forEach(i => {
+        const el = document.getElementById("slot" + i);
+        el.style.background = slotColors[i];
+        el.classList.toggle("active", activeSlot === i);
+      });
+    }
+
+    function addPreset() {
+      const name = prompt("Preset adı gir:", `Sahne ${presets.length + 1}`);
+      if (!name) return;
+      presets.push({
+        name: name.trim(),
+        color: colorHex,
+        mode: mode,
+        brightness: brightness
+      });
+      localStorage.setItem("smartled_presets_v1", JSON.stringify(presets));
+      renderPresets();
+    }
+
+    function applyPreset(idx) {
+      const p = presets[idx];
+      if (!p) return;
+      colorHex = p.color;
+      mode = p.mode;
+      brightness = p.brightness;
+      document.getElementById("topBri").value = brightness;
+      document.getElementById("sideBri").value = brightness;
+      document.getElementById("briLabel").textContent = brightness;
+      document.getElementById("modeRange").value = mode;
+      highlightEffect(mode);
+      ensurePowerOn();
+      sendPin("V2", brightness);
+      sendPin("V4", mode);
+      sendPin("V3", colorHex);
+    }
+
+    function deletePreset(idx) {
+      presets.splice(idx, 1);
+      localStorage.setItem("smartled_presets_v1", JSON.stringify(presets));
+      renderPresets();
+    }
+
+    function clearPresets() {
+      presets = [];
+      localStorage.setItem("smartled_presets_v1", JSON.stringify(presets));
+      renderPresets();
+    }
+
+    function renderPresets() {
+      const box = document.getElementById("presetList");
+      if (!presets.length) {
+        box.innerHTML = '<div class="empty-note">Henüz preset yok. + Preset ile ekleyebilirsin.</div>';
+        return;
+      }
+      box.innerHTML = presets.map((p, idx) => `
+        <div class="preset-card">
+          <button class="preset-apply" onclick="applyPreset(${idx})">
+            <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${p.color};margin-right:6px;"></span>
+            ${p.name} (Mod ${p.mode}, Bri ${p.brightness})
+          </button>
+          <button class="preset-del" onclick="deletePreset(${idx})">Sil</button>
+        </div>
+      `).join("");
+    }
+
+    const wheel = document.getElementById("wheel");
+    const cursor = document.getElementById("wheelCursor");
+    let dragging = false;
+
+    function handleWheel(clientX, clientY) {
+      const rect = wheel.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const radius = rect.width / 2;
+      const dist = Math.min(Math.hypot(dx, dy), radius);
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const clampedDist = Math.min(dist, radius);
+      const nx = cx + Math.cos((angle * Math.PI) / 180) * clampedDist;
+      const ny = cy + Math.sin((angle * Math.PI) / 180) * clampedDist;
+
+      cursor.style.left = (nx - rect.left) + "px";
+      cursor.style.top = (ny - rect.top) + "px";
+
+      const hue = (angle + 360) % 360;
+      const sat = Math.min(1, dist / radius);
+      const hex = hsvToHex(hue, sat, 1);
+      selectColor(hex);
+    }
+
+    wheel.addEventListener("mousedown", e => {
+      dragging = true;
+      handleWheel(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", e => {
+      if (dragging) handleWheel(e.clientX, e.clientY);
+    });
+    window.addEventListener("mouseup", () => {
+      dragging = false;
+    });
+
+    wheel.addEventListener("touchstart", e => {
+      dragging = true;
+      const t = e.touches[0];
+      handleWheel(t.clientX, t.clientY);
+    }, { passive: true });
+    wheel.addEventListener("touchmove", e => {
+      if (!dragging) return;
+      const t = e.touches[0];
+      handleWheel(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener("touchend", () => {
+      dragging = false;
+    });
+
+    renderSlots();
+    renderPresets();
+    updateInfo();
+  </script>
+</body>
+</html>
